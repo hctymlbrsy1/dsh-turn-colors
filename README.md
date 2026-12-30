@@ -1,4 +1,4 @@
-# 轮次标记（dsh-turn-marks）
+# 轮次彩色标记（dsh-turn-colors）
 
 给 DeepSeek Harness（DSH）会话页面左侧的历史导轨加一层「重点标记」：在长会话里右键点一下某条淡色横线，就能把它变成醒目的彩色短线，快速找回关键节点。
 
@@ -22,25 +22,25 @@
 1. **从 GitHub 安装（DSH CLI）**
 
    ```sh
-   dsh plugin add github:hctymlbrsy1/dsh-turn-marks#v1.0.0
+   dsh plugin add github:hctymlbrsy1/dsh-turn-colors#v1.0.0
    ```
 
 2. **从 Release 压缩包安装**
 
-   下载 [最新 Release](https://github.com/hctymlbrsy1/dsh-turn-marks/releases/latest) 里的 `dsh-turn-marks.tgz`，然后在 DSH 插件管理页选择安装本地包，或执行：
+   下载 [最新 Release](https://github.com/hctymlbrsy1/dsh-turn-colors/releases/latest) 里的 `dsh-turn-colors.tgz`，然后在 DSH 插件管理页选择安装本地包，或执行：
 
    ```sh
-   dsh plugin add ./dsh-turn-marks.tgz
+   dsh plugin add ./dsh-turn-colors.tgz
    ```
 
 3. **从源码安装**
 
    ```sh
-   git clone https://github.com/hctymlbrsy1/dsh-turn-marks.git
-   dsh plugin add ./dsh-turn-marks
+   git clone https://github.com/hctymlbrsy1/dsh-turn-colors.git
+   dsh plugin add ./dsh-turn-colors
    ```
 
-安装后刷新页面或重启 DSH 生效，无需额外配置。插件收录进 DSH 插件市场后，也可以直接在插件页搜索「轮次标记 / Turn marks」安装。
+安装后刷新页面或重启 DSH 生效，无需额外配置。插件收录进 DSH 插件市场后，也可以直接在插件页搜索「轮次彩色标记 / Turn colors」安装。
 
 ## 怎么用
 
@@ -54,10 +54,10 @@
 标记保存在主进程侧的 JSON 文件里，默认路径：
 
 ```
-$DSH_HOME/storages/dsh-turn-marks/marks.json
+$DSH_HOME/storages/dsh-turn-colors/marks.json
 ```
 
-Windows 默认是 `%USERPROFILE%\.dsh\storages\dsh-turn-marks\marks.json`。
+Windows 默认是 `%USERPROFILE%\.dsh\storages\dsh-turn-colors\marks.json`。
 
 结构为 `{ version, sessions: { <sessionId>: { "<turn>": { color, updatedAt } } } }`。只存「哪个会话的哪一轮是什么颜色」，不碰会话日志和聊天内容；删除这个文件即清空所有标记。高级用法：在插件条目配置里传入 `storagePath` 可以覆盖存储位置。
 
@@ -65,9 +65,9 @@ Windows 默认是 `%USERPROFILE%\.dsh\storages\dsh-turn-marks\marks.json`。
 
 | 文件 | 作用 |
 | --- | --- |
-| `index.js` | 主进程插件：通过 `ctx.connection.fetch.register` 注册 `POST /api/turn-marks/list` 和 `POST /api/turn-marks/set` 两个路由（走 DSH 连接层自带的鉴权桥），负责读写 JSON 文件。 |
+| `index.js` | 主进程插件：通过 `ctx.connection.fetch.register` 注册 `POST /api/turn-colors/list` 和 `POST /api/turn-colors/set` 两个路由（走 DSH 连接层自带的鉴权桥），负责读写 JSON 文件。 |
 | `client.js` | 浏览器插件：挂在根级 `shell.overlay` 插槽里，用 `createPortal` 把调色板渲染到 `document.body`；监听宿主历史导轨上的右键事件，通过 `data-dtm-mark` 属性和注入的 CSS 给横线上色。 |
-| `cordis.patch.yml` | 组合补丁：插入 `dsh-turn-marks` 这一行。 |
+| `cordis.patch.yml` | 组合补丁：插入 `dsh-turn-colors` 这一行。 |
 | `locale/*.json`、`icon.svg`、`docs/DETAIL.md`、`docs/DETAIL.en.md` | 插件管理页的展示信息（中 / 英）。 |
 
 ## 兼容性说明
@@ -82,13 +82,13 @@ Windows 默认是 `%USERPROFILE%\.dsh\storages\dsh-turn-marks\marks.json`。
 
 - 源码无构建步骤：`index.js` 是 Node 侧 ESM 插件，`client.js` 是浏览器侧 bundle（使用宿主提供的 `react` / `react-dom`）。
 - 语法检查：`node --check index.js`、`node --check client.js`。
-- 本地开发时可把仓库 `link:` 进 profile：`dsh plugin add ./dsh-turn-marks`（或 `pnpm add link:<path>`）。客户端改动后宿主通过 `dsh-client-hmr` 的 500ms 轮询自动重建客户端 bundle，刷新页面即可；宿主 `index.js` 改动需要重启 DSH 或重新加载插件。
+- 本地开发时可把仓库 `link:` 进 profile：`dsh plugin add ./dsh-turn-colors`（或 `pnpm add link:<path>`）。客户端改动后宿主通过 `dsh-client-hmr` 的 500ms 轮询自动重建客户端 bundle，刷新页面即可；宿主 `index.js` 改动需要重启 DSH 或重新加载插件。
 
 ## English
 
-**Turn marks** adds colour bookmarks to the turn rail on the left of DSH chat sessions. Right-click a rail tick to pick yellow, green, blue, purple, red or orange; right-click again to recolour or clear. Left-click keeps DSH's native jump behaviour. Marks are stored per session and turn under `$DSH_HOME/storages/dsh-turn-marks/marks.json`; no conversation content is read or modified.
+**Turn colors** adds colour bookmarks to the turn rail on the left of DSH chat sessions. Right-click a rail tick to pick yellow, green, blue, purple, red or orange; right-click again to recolour or clear. Left-click keeps DSH's native jump behaviour. Marks are stored per session and turn under `$DSH_HOME/storages/dsh-turn-colors/marks.json`; no conversation content is read or modified.
 
-Requirements: DSH ≥ 0.4.0-rc.2. Install with `dsh plugin add github:hctymlbrsy1/dsh-turn-marks#v1.0.0` or the release tarball. See [docs/DETAIL.en.md](docs/DETAIL.en.md) for implementation notes. License: MIT.
+Requirements: DSH ≥ 0.4.0-rc.2. Install with `dsh plugin add github:hctymlbrsy1/dsh-turn-colors#v1.0.0` or the release tarball. See [docs/DETAIL.en.md](docs/DETAIL.en.md) for implementation notes. License: MIT.
 
 ## 许可
 

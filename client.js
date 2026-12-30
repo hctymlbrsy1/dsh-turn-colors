@@ -1,5 +1,5 @@
 /**
- * dsh-turn-marks — browser half.
+ * dsh-turn-colors — browser half.
  *
  * Mounts in the host-reserved root `shell.overlay` slot and decorates the turn
  * rail that DSH renders beside the chat transcript:
@@ -15,7 +15,7 @@
  * lands on a mark or on the rail background.
  */
 window.__ModuleLoader__.load({
-  id: 'dsh-turn-marks',
+  id: 'dsh-turn-colors',
   factory(require) {
     var module = { exports: {} };
     var exports = module.exports;
@@ -30,9 +30,9 @@ window.__ModuleLoader__.load({
       useSyncExternalStore,
     } = React;
 
-    const NS = 'turn-marks';
+    const NS = 'turn-colors';
     const SLOT = 'shell.overlay';
-    const API_BASE = '/api/turn-marks/';
+    const API_BASE = '/api/turn-colors/';
     /** Same fallback origin DSH's own connection client uses under file:// shells. */
     const INTERNAL_ORIGIN = 'http://dsh.internal';
     const EMPTY_MARKS = Object.freeze({});
@@ -72,7 +72,7 @@ window.__ModuleLoader__.load({
       'palette.title': 'Turn {turn}',
       'palette.hint': 'Left-click to jump · Right-click to mark',
       'action.clear': 'Clear',
-      'error.prefix': 'Turn marks error: {message}',
+      'error.prefix': 'Turn colors error: {message}',
     };
 
     const STYLE_TEXT = [
@@ -547,7 +547,7 @@ window.__ModuleLoader__.load({
     }
 
     function apply(ctx) {
-      ctx.effect(() => ctx.locale.register(NS, { zh: DICT_ZH, en: DICT_EN }), 'turn-marks: dictionaries');
+      ctx.effect(() => ctx.locale.register(NS, { zh: DICT_ZH, en: DICT_EN }), 'turn-colors: dictionaries');
       ctx.effect(() => {
         const tag = document.createElement('style');
         tag.setAttribute('data-dtm-style', '');
@@ -556,12 +556,12 @@ window.__ModuleLoader__.load({
         return () => {
           tag.remove();
         };
-      }, 'turn-marks: styles');
+      }, 'turn-colors: styles');
       const marksStore = createMarksStore();
       const Overlay = createOverlay(marksStore);
       ctx.slots.inject(SLOT, () => ctx.slots.register({
         name: SLOT,
-        id: 'turn-marks',
+        id: 'turn-colors',
         order: 0,
         locale: NS,
       }, Overlay));

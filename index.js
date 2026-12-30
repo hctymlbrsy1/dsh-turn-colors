@@ -1,12 +1,12 @@
 /**
- * dsh-turn-marks — host half.
+ * dsh-turn-colors — host half.
  *
  * Persists per-session turn mark colours in one JSON file and exposes two
  * authenticated Fetch routes that the browser client calls:
  *
- *   POST /api/turn-marks/list  { sessionId }
+ *   POST /api/turn-colors/list  { sessionId }
  *     -> { ok: true, value: { [turn]: color } }
- *   POST /api/turn-marks/set   { sessionId, turn, color | null }
+ *   POST /api/turn-colors/set   { sessionId, turn, color | null }
  *     -> { ok: true, value: { [turn]: color } }
  *
  * Marks are a view-layer annotation on top of DSH's own turn rail: nothing
@@ -20,7 +20,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-export const name = 'turn-marks';
+export const name = 'turn-colors';
 export const inject = ['connection'];
 
 const COLORS = new Set(['yellow', 'green', 'blue', 'purple', 'red', 'orange']);
@@ -35,7 +35,7 @@ function dataFile(config) {
   const home = typeof process.env.DSH_HOME === 'string' && process.env.DSH_HOME.trim() !== ''
     ? process.env.DSH_HOME.trim()
     : path.join(os.homedir(), '.dsh');
-  return path.join(home, 'storages', 'dsh-turn-marks', 'marks.json');
+  return path.join(home, 'storages', 'dsh-turn-colors', 'marks.json');
 }
 
 function emptyData() {
@@ -116,7 +116,7 @@ export function apply(ctx, config) {
 
   const warn = (message, error) => {
     try {
-      console.warn(`[dsh-turn-marks] ${message}`, error && error.message ? error.message : error);
+      console.warn(`[dsh-turn-colors] ${message}`, error && error.message ? error.message : error);
     } catch {
       // console unavailable — nothing else to do
     }
@@ -145,7 +145,7 @@ export function apply(ctx, config) {
   const register = (route) => ctx.connection.fetch.register(route);
 
   register({
-    path: '/api/turn-marks/list',
+      path: '/api/turn-colors/list',
     methods: ['POST'],
     requestBody: 'buffered',
     fetch: async (request) => {
@@ -162,7 +162,7 @@ export function apply(ctx, config) {
   });
 
   register({
-    path: '/api/turn-marks/set',
+      path: '/api/turn-colors/set',
     methods: ['POST'],
     requestBody: 'buffered',
     fetch: async (request) => {
