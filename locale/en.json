@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Turn marks",
+    "description": "Right-click a mark on the chat history rail to colour-code key turns so they are easy to find again in long sessions.",
+    "detail": "docs/DETAIL.en.md"
+  }
+}

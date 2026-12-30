@@ -1,0 +1,5 @@
+# Bundle patch: insert the single host plugin row that carries both halves
+# (host entry = "." / index.js, browser entry = "./client" / client.js).
+- insert:
+    - id: dsh-turn-marks
+      name: 'dsh-turn-marks'

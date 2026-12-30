@@ -1,0 +1,201 @@
+/**
+ * dsh-turn-marks — host half.
+ *
+ * Persists per-session turn mark colours in one JSON file and exposes two
+ * authenticated Fetch routes that the browser client calls:
+ *
+ *   POST /api/turn-marks/list  { sessionId }
+ *     -> { ok: true, value: { [turn]: color } }
+ *   POST /api/turn-marks/set   { sessionId, turn, color | null }
+ *     -> { ok: true, value: { [turn]: color } }
+ *
+ * Marks are a view-layer annotation on top of DSH's own turn rail: nothing
+ * here touches session logs or conversation content. The routes are registered
+ * on the connection service's shared Fetch registry, so they are only reachable
+ * through the carrier's authenticated bridge (web cookie/session or the
+ * desktop shell's IPC bridge). The data lives under $DSH_HOME/storages so it
+ * stays out of every workspace.
+ */
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+
+export const name = 'turn-marks';
+export const inject = ['connection'];
+
+const COLORS = new Set(['yellow', 'green', 'blue', 'purple', 'red', 'orange']);
+const DATA_VERSION = 1;
+const MAX_BODY_BYTES = 16 * 1024;
+const MAX_ID_LENGTH = 512;
+
+/** Where the marks file lives; `config.storagePath` overrides the default. */
+function dataFile(config) {
+  const configured = config && typeof config.storagePath === 'string' ? config.storagePath.trim() : '';
+  if (configured !== '') return path.resolve(configured);
+  const home = typeof process.env.DSH_HOME === 'string' && process.env.DSH_HOME.trim() !== ''
+    ? process.env.DSH_HOME.trim()
+    : path.join(os.homedir(), '.dsh');
+  return path.join(home, 'storages', 'dsh-turn-marks', 'marks.json');
+}
+
+function emptyData() {
+  return { version: DATA_VERSION, sessions: {} };
+}
+
+/** Accept only well-formed session maps; drop anything else on load. */
+function normalizeData(raw) {
+  const data = emptyData();
+  if (!raw || typeof raw !== 'object' || !raw.sessions || typeof raw.sessions !== 'object' || Array.isArray(raw.sessions)) {
+    return data;
+  }
+  for (const [sessionId, marks] of Object.entries(raw.sessions)) {
+    if (typeof sessionId !== 'string' || sessionId.length === 0 || sessionId.length > MAX_ID_LENGTH) continue;
+    if (!marks || typeof marks !== 'object' || Array.isArray(marks)) continue;
+    const clean = {};
+    for (const [turnKey, record] of Object.entries(marks)) {
+      const turn = Number(turnKey);
+      const color = record && typeof record === 'object' ? record.color : record;
+      if (typeof turnKey !== 'string' || !Number.isSafeInteger(turn) || turn < 0) continue;
+      if (!COLORS.has(color)) continue;
+      clean[turn] = {
+        color,
+        updatedAt: record && typeof record === 'object' && typeof record.updatedAt === 'number' ? record.updatedAt : Date.now(),
+      };
+    }
+    if (Object.keys(clean).length > 0) data.sessions[sessionId] = clean;
+  }
+  return data;
+}
+
+/** The wire shape for one session: `{ turn: color }`. */
+function marksOf(data, sessionId) {
+  const out = {};
+  const marks = data.sessions[sessionId];
+  if (!marks) return out;
+  for (const [turn, record] of Object.entries(marks)) out[turn] = record.color;
+  return out;
+}
+
+function jsonResponse(status, payload) {
+  return new Response(JSON.stringify(payload), {
+    status,
+    headers: {
+      'content-type': 'application/json; charset=utf-8',
+      'cache-control': 'no-store',
+    },
+  });
+}
+
+/** Parse a JSON request body with a hard size cap; throws Error on bad input. */
+async function readJsonBody(request) {
+  const declared = Number(request.headers.get('content-length'));
+  if (Number.isFinite(declared) && declared > MAX_BODY_BYTES) throw new Error('request body too large');
+  const text = await request.text();
+  if (text.length > MAX_BODY_BYTES) throw new Error('request body too large');
+  let parsed;
+  try {
+    parsed = JSON.parse(text || '{}');
+  } catch {
+    throw new Error('request body must be JSON');
+  }
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('request body must be an object');
+  return parsed;
+}
+
+function validSessionId(value) {
+  return typeof value === 'string' && value.length > 0 && value.length <= MAX_ID_LENGTH;
+}
+
+function validTurn(value) {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
+}
+
+export function apply(ctx, config) {
+  const file = dataFile(config);
+  let data = null;
+
+  const warn = (message, error) => {
+    try {
+      console.warn(`[dsh-turn-marks] ${message}`, error && error.message ? error.message : error);
+    } catch {
+      // console unavailable — nothing else to do
+    }
+  };
+
+  function load() {
+    if (data !== null) return data;
+    let raw = null;
+    try {
+      raw = JSON.parse(fs.readFileSync(file, 'utf8'));
+    } catch (error) {
+      if (!error || error.code !== 'ENOENT') warn(`cannot read ${file}:`, error);
+      raw = null;
+    }
+    data = normalizeData(raw);
+    return data;
+  }
+
+  function persist() {
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    const temp = `${file}.${process.pid}.${Date.now()}.tmp`;
+    fs.writeFileSync(temp, JSON.stringify(data, null, 2), 'utf8');
+    fs.renameSync(temp, file);
+  }
+
+  const register = (route) => ctx.connection.fetch.register(route);
+
+  register({
+    path: '/api/turn-marks/list',
+    methods: ['POST'],
+    requestBody: 'buffered',
+    fetch: async (request) => {
+      let body;
+      try {
+        body = await readJsonBody(request);
+      } catch (error) {
+        return jsonResponse(400, { ok: false, error: error && error.message ? error.message : 'bad request' });
+      }
+      const sessionId = body.sessionId;
+      if (!validSessionId(sessionId)) return jsonResponse(400, { ok: false, error: 'invalid sessionId' });
+      return jsonResponse(200, { ok: true, value: marksOf(load(), sessionId) });
+    },
+  });
+
+  register({
+    path: '/api/turn-marks/set',
+    methods: ['POST'],
+    requestBody: 'buffered',
+    fetch: async (request) => {
+      let body;
+      try {
+        body = await readJsonBody(request);
+      } catch (error) {
+        return jsonResponse(400, { ok: false, error: error && error.message ? error.message : 'bad request' });
+      }
+      const sessionId = body.sessionId;
+      const turn = body.turn;
+      const color = body.color;
+      if (!validSessionId(sessionId)) return jsonResponse(400, { ok: false, error: 'invalid sessionId' });
+      if (!validTurn(turn)) return jsonResponse(400, { ok: false, error: 'invalid turn' });
+      if (color !== null && !COLORS.has(color)) return jsonResponse(400, { ok: false, error: 'invalid color' });
+
+      const db = load();
+      const previous = db.sessions[sessionId];
+      const next = { ...(previous || {}) };
+      if (color === null) delete next[turn];
+      else next[turn] = { color, updatedAt: Date.now() };
+      if (Object.keys(next).length === 0) delete db.sessions[sessionId];
+      else db.sessions[sessionId] = next;
+
+      try {
+        persist();
+      } catch (error) {
+        if (previous === undefined) delete db.sessions[sessionId];
+        else db.sessions[sessionId] = previous;
+        warn(`cannot write ${file}:`, error);
+        return jsonResponse(500, { ok: false, error: 'failed to persist marks' });
+      }
+      return jsonResponse(200, { ok: true, value: marksOf(db, sessionId) });
+    },
+  });
+}

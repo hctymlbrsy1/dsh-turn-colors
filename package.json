@@ -1,0 +1,59 @@
+{
+  "name": "dsh-turn-marks",
+  "version": "1.0.0",
+  "description": "Colour-code key turns on the DSH chat history rail.",
+  "type": "module",
+  "license": "MIT",
+  "author": "hctymlbrsy1",
+  "keywords": [
+    "dsh-plugin",
+    "deepseek-harness",
+    "dsh",
+    "turn-navigation",
+    "history-rail",
+    "bookmarks",
+    "timeline"
+  ],
+  "homepage": "https://github.com/hctymlbrsy1/dsh-turn-marks#readme",
+  "bugs": {
+    "url": "https://github.com/hctymlbrsy1/dsh-turn-marks/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hctymlbrsy1/dsh-turn-marks.git"
+  },
+  "engines": {
+    "dsh": "^0.4.0-rc.2"
+  },
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "docs",
+    "icon.svg",
+    "README.md",
+    "LICENSE"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-chat",
+        "@deepseek-ai/dsh-client-ui-conversation"
+      ]
+    }
+  }
+}
