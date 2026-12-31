@@ -1,7 +1,7 @@
 {
   "name": "dsh-turn-colors",
-  "version": "1.0.0",
-  "description": "Colour-code key turns on the DSH chat history rail.",
+  "version": "1.1.0",
+  "description": "Colour-code and annotate key turns on the DSH chat history rail.",
   "type": "module",
   "license": "MIT",
   "author": "hctymlbrsy1",
@@ -12,6 +12,9 @@
     "turn-navigation",
     "history-rail",
     "bookmarks",
+    "notes",
+    "tags",
+    "annotations",
     "timeline"
   ],
   "homepage": "https://github.com/hctymlbrsy1/dsh-turn-colors#readme",

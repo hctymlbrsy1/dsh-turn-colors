@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Turn colors",
-    "description": "Right-click a mark on the chat history rail to colour-code key turns so they are easy to find again in long sessions.",
+    "description": "Right-click a mark on the chat history rail to colour-code key turns and add a short note or tag; hover a coloured mark to see its note, so key moments are easy to find again in long sessions.",
     "detail": "docs/DETAIL.en.md"
   }
 }
